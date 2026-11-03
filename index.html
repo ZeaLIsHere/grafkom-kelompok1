@@ -1,0 +1,1943 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tugas Grafika Komputer: Flat Shading & Model Lambert pada Bola</title>
+  <style>
+    @import "tailwindcss";
+    @import "tw-animate-css";
+
+    /* ==========================================================================
+       NEOBRUTALISM MONOCHROMATIC PALETTE: BLUE
+       ========================================================================== */
+    :root {
+      --background: hsl(214, 95%, 93%);
+      --secondary-background: oklch(100% 0 0);
+      --foreground: oklch(0% 0 0);
+      --main-foreground: oklch(0% 0 0);
+      --main: hsl(217, 100%, 66%);
+      --border: oklch(0% 0 0);
+      --ring: oklch(0% 0 0);
+      --overlay: oklch(0% 0 0 / 0.8);
+      --shadow: 4px 4px 0px 0px var(--border);
+      --chart-1: #5294FF;
+      --chart-2: #FF4D50;
+      --chart-3: #FACC00;
+      --chart-4: #05E17A;
+      --chart-5: #7A83FF;
+      --chart-active-dot: #000;
+
+      --spacing-boxShadowX: 4px;
+      --spacing-boxShadowY: 4px;
+      --spacing-reverseBoxShadowX: -4px;
+      --spacing-reverseBoxShadowY: -4px;
+      --radius-base: 5px;
+      --shadow-shadow: var(--shadow);
+      --font-weight-base: 500;
+      --font-weight-heading: 700;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    @theme inline {
+      --color-main: var(--main);
+      --color-background: var(--background);
+      --color-secondary-background: var(--secondary-background);
+      --color-foreground: var(--foreground);
+      --color-main-foreground: var(--main-foreground);
+      --color-border: var(--border);
+      --color-overlay: var(--overlay);
+      --color-ring: var(--ring);
+      --color-chart-1: var(--chart-1);
+      --color-chart-2: var(--chart-2);
+      --color-chart-3: var(--chart-3);
+      --color-chart-4: var(--chart-4);
+      --color-chart-5: var(--chart-5);
+
+      --spacing-boxShadowX: 4px;
+      --spacing-boxShadowY: 4px;
+      --spacing-reverseBoxShadowX: -4px;
+      --spacing-reverseBoxShadowY: -4px;
+      --radius-base: 5px;
+      --shadow-shadow: var(--shadow);
+      --font-weight-base: 500;
+      --font-weight-heading: 700;
+    }
+
+    @layer base {
+      body {
+        color: var(--foreground);
+        font-weight: var(--font-weight-base);
+        background-color: var(--background);
+      }
+
+      h1, h2, h3, h4, h5, h6 {
+        font-weight: var(--font-weight-heading);
+      }
+    }
+
+    /* ==========================================================================
+       RESET & NEOBRUTALISM RULES
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--background);
+      color: var(--foreground);
+      font-family: var(--font-sans);
+      font-weight: var(--font-weight-base);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+      overflow-x: hidden;
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, h4, h5, h6 {
+      font-weight: var(--font-weight-heading);
+      color: var(--foreground);
+    }
+
+    /* HEADER */
+    header {
+      background-color: var(--secondary-background);
+      border-bottom: 3px solid var(--border);
+      box-shadow: 0 4px 0px 0px var(--border);
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      position: relative;
+      z-index: 10;
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .badge-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-base);
+      background-color: var(--main);
+      border: 2px solid var(--border);
+      box-shadow: 3px 3px 0px 0px var(--border);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: var(--main-foreground);
+      font-size: 16px;
+    }
+
+    .title-text h1 {
+      font-size: 1.25rem;
+      letter-spacing: -0.01em;
+    }
+
+    .title-text p {
+      font-size: 0.82rem;
+      color: var(--foreground);
+      opacity: 0.8;
+      font-weight: 500;
+    }
+
+    .header-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .pill-badge {
+      font-size: 0.75rem;
+      padding: 5px 12px;
+      border-radius: var(--radius-base);
+      background-color: var(--secondary-background);
+      border: 2px solid var(--border);
+      box-shadow: 2px 2px 0px 0px var(--border);
+      color: var(--foreground);
+      font-weight: 700;
+    }
+
+    .pill-badge.active {
+      background-color: var(--main);
+      color: var(--main-foreground);
+    }
+
+    /* MAIN CONTAINER LAYOUT */
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 480px;
+      gap: 24px;
+      padding: 24px;
+      max-width: 1600px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 1100px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* VIEWPORT SECTION (CANVAS) */
+    .viewport-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .canvas-card {
+      background-color: var(--secondary-background);
+      border: 3px solid var(--border);
+      border-radius: var(--radius-base);
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .canvas-toolbar {
+      padding: 12px 16px;
+      background-color: var(--secondary-background);
+      border-bottom: 3px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .view-modes {
+      display: flex;
+      background-color: var(--background);
+      padding: 4px;
+      border-radius: var(--radius-base);
+      border: 2px solid var(--border);
+      gap: 4px;
+    }
+
+    .btn-toggle {
+      border: 2px solid transparent;
+      background-color: transparent;
+      color: var(--foreground);
+      padding: 6px 14px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      border-radius: var(--radius-base);
+      cursor: pointer;
+      transition: all 0.1s ease;
+    }
+
+    .btn-toggle.active {
+      background-color: var(--main);
+      border-color: var(--border);
+      box-shadow: 2px 2px 0px 0px var(--border);
+      color: var(--main-foreground);
+    }
+
+    .btn-action {
+      background-color: var(--secondary-background);
+      color: var(--foreground);
+      border: 2px solid var(--border);
+      box-shadow: 3px 3px 0px 0px var(--border);
+      padding: 6px 12px;
+      border-radius: var(--radius-base);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.1s ease;
+    }
+
+    .btn-action:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0px 0px var(--border);
+    }
+
+    .btn-action:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px 0px var(--border);
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      width: 100%;
+      height: 580px;
+      background-color: #ffffff;
+      background-image: radial-gradient(#94a3b8 1.5px, transparent 1.5px);
+      background-size: 20px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      user-select: none;
+    }
+
+    .canvas-wrapper:active {
+      cursor: grabbing;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .canvas-overlay-info {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      background-color: var(--secondary-background);
+      border: 2px solid var(--border);
+      box-shadow: 3px 3px 0px 0px var(--border);
+      padding: 8px 12px;
+      border-radius: var(--radius-base);
+      font-size: 0.75rem;
+      color: var(--foreground);
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-weight: 600;
+    }
+
+    .canvas-overlay-info strong {
+      color: var(--foreground);
+      font-weight: 800;
+    }
+
+    .canvas-overlay-tip {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background-color: var(--secondary-background);
+      border: 2px solid var(--border);
+      box-shadow: 2px 2px 0px 0px var(--border);
+      padding: 6px 12px;
+      border-radius: var(--radius-base);
+      font-size: 0.75rem;
+      color: var(--foreground);
+      font-weight: 700;
+      pointer-events: none;
+    }
+
+    /* SIDEBAR / PANELS */
+    .sidebar-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .panel-card {
+      background-color: var(--secondary-background);
+      border: 3px solid var(--border);
+      border-radius: var(--radius-base);
+      box-shadow: var(--shadow);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: var(--foreground);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--border);
+    }
+
+    .title-svg {
+      display: inline-block;
+      width: 18px;
+      height: 18px;
+      vertical-align: -3px;
+      margin-right: 8px;
+      color: var(--foreground);
+      flex-shrink: 0;
+    }
+
+    /* CONTROLS FORM */
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .form-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .form-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--foreground);
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+    }
+
+    .form-label span.val {
+      font-family: var(--font-mono);
+      background-color: var(--main);
+      padding: 2px 6px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-base);
+      color: var(--main-foreground);
+      font-weight: 800;
+    }
+
+    input[type="number"], input[type="text"] {
+      width: 100%;
+      background-color: var(--secondary-background);
+      border: 2px solid var(--border);
+      box-shadow: 2px 2px 0px 0px var(--border);
+      color: var(--foreground);
+      padding: 8px 12px;
+      border-radius: var(--radius-base);
+      font-size: 0.85rem;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      outline: none;
+      transition: all 0.15s ease;
+    }
+
+    input[type="number"]:focus, input[type="text"]:focus {
+      background-color: #ffffff;
+      box-shadow: 3px 3px 0px 0px var(--border);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--main);
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background-color: var(--main);
+      color: var(--main-foreground);
+      border: 2px solid var(--border);
+      box-shadow: 3px 3px 0px 0px var(--border);
+      padding: 9px 16px;
+      border-radius: var(--radius-base);
+      font-size: 0.85rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.1s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0px 0px var(--border);
+    }
+
+    .btn-primary:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px 0px var(--border);
+    }
+
+    .btn-secondary {
+      background-color: var(--background);
+      color: var(--foreground);
+      border: 2px solid var(--border);
+      box-shadow: 3px 3px 0px 0px var(--border);
+      padding: 8px 14px;
+      border-radius: var(--radius-base);
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.1s ease;
+    }
+
+    .btn-secondary:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0px 0px var(--border);
+      background-color: var(--main);
+    }
+
+    .btn-secondary:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px 0px var(--border);
+    }
+
+    .stats-box {
+      background-color: var(--background);
+      border: 2px solid var(--border);
+      box-shadow: 3px 3px 0px 0px var(--border);
+      border-radius: var(--radius-base);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .stats-row {
+      display: flex;
+      justify-content: space-between;
+      color: var(--foreground);
+    }
+
+    .stats-row strong {
+      color: var(--foreground);
+      font-family: var(--font-mono);
+      font-weight: 800;
+    }
+
+    /* CALCULATION INSPECTOR */
+    .calc-box {
+      background-color: var(--background);
+      border: 2px solid var(--border);
+      box-shadow: 3px 3px 0px 0px var(--border);
+      border-radius: var(--radius-base);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .calc-step {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 0.78rem;
+      padding-bottom: 8px;
+      border-bottom: 1.5px dashed var(--border);
+    }
+
+    .calc-step:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .step-title {
+      color: var(--foreground);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 800;
+    }
+
+    .step-math {
+      font-family: var(--font-mono);
+      color: var(--foreground);
+      font-size: 0.8rem;
+      font-weight: 600;
+      word-break: break-all;
+    }
+
+    .highlight-val {
+      background-color: #fef08a;
+      color: #000;
+      padding: 1px 5px;
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      font-weight: 800;
+    }
+
+    .color-preview-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 4px;
+      padding: 8px 12px;
+      border-radius: var(--radius-base);
+      background-color: var(--secondary-background);
+      border: 2px solid var(--border);
+      box-shadow: 2px 2px 0px 0px var(--border);
+    }
+
+    .color-swatch-lg {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-base);
+      border: 2px solid var(--border);
+      box-shadow: 2px 2px 0px 0px var(--border);
+      flex-shrink: 0;
+    }
+
+    /* TABLE SECTION */
+    .table-container {
+      max-height: 240px;
+      overflow-y: auto;
+      border: 2px solid var(--border);
+      box-shadow: 3px 3px 0px 0px var(--border);
+      border-radius: var(--radius-base);
+      background-color: var(--secondary-background);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.76rem;
+      text-align: left;
+    }
+
+    th {
+      background-color: var(--main);
+      color: var(--main-foreground);
+      position: sticky;
+      top: 0;
+      padding: 8px 10px;
+      font-weight: 800;
+      border-bottom: 2px solid var(--border);
+      border-right: 1px solid var(--border);
+      z-index: 1;
+    }
+
+    th:last-child {
+      border-right: none;
+    }
+
+    td {
+      padding: 6px 10px;
+      border-bottom: 1.5px solid var(--border);
+      border-right: 1px solid var(--border);
+      color: var(--foreground);
+      font-family: var(--font-mono);
+      font-weight: 600;
+    }
+
+    td:last-child {
+      border-right: none;
+    }
+
+    tr:hover td {
+      background-color: var(--background);
+      cursor: pointer;
+    }
+
+    tr.selected-row td {
+      background-color: #bfdbfe;
+      color: #000;
+      font-weight: 800;
+    }
+
+    .swatch-mini {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border-radius: 2px;
+      border: 1.5px solid var(--border);
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+
+    /* TEST CASE MODAL / CARD */
+    .modal-box {
+      display: flex;
+      flex-direction: column;
+      background-color: var(--background);
+      border: 2px solid var(--border);
+      box-shadow: 3px 3px 0px 0px var(--border);
+      border-radius: var(--radius-base);
+      padding: 12px;
+      gap: 8px;
+    }
+
+    /* FOOTER */
+    footer {
+      border-top: 3px solid var(--border);
+      background-color: var(--secondary-background);
+      box-shadow: 0 -4px 0px 0px var(--border);
+      padding: 14px 24px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--foreground);
+      text-align: center;
+      margin-top: auto;
+    }
+
+    footer a {
+      color: var(--main);
+      text-decoration: underline;
+    }
+
+    /* SCROLLBAR */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--background);
+      border-left: 2px solid var(--border);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--main);
+      border: 2px solid var(--border);
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--border);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header>
+    <div class="brand-title">
+      <div class="badge-icon">3D</div>
+      <div class="title-text">
+        <h1>Grafika Komputer: Flat Shading & Lambert UV Sphere</h1>
+        <p>Implementasi Native JS (Tanpa Library 3D) • Geometri & Shading Manual</p>
+      </div>
+    </div>
+    <div class="header-badges">
+      <span class="pill-badge">Model: UV Sphere (r=1)</span>
+      <span class="pill-badge active" id="badgeMode">Mode: Lambertian</span>
+      <span class="pill-badge" id="badgeFaceCount">Flat: 105</span>
+    </div>
+  </header>
+
+  <!-- MAIN VIEW -->
+  <main>
+    <!-- LEFT: VIEWPORT & KANVAS -->
+    <section class="viewport-panel">
+      <div class="canvas-card">
+        <!-- TOOLBAR KANVAS -->
+        <div class="canvas-toolbar">
+          <div class="view-modes">
+            <button class="btn-toggle" id="btnModeFlat" onclick="setShadingMode('flat')">Flat Shading Murni</button>
+            <button class="btn-toggle active" id="btnModeLambert" onclick="setShadingMode('lambert')">Lambertian</button>
+            <button class="btn-toggle" id="btnModeBlinn" onclick="setShadingMode('blinn-phong')">Blinn-Phong (Bonus)</button>
+          </div>
+          <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+            <button class="btn-action" id="btnToggleAuto" onclick="toggleAutoRotate()">
+              ⏸ Jeda Putar
+            </button>
+            <button class="btn-action" id="btnToggleWire" onclick="toggleWireframe()">
+              <span id="wireIcon">▣</span> Wireframe
+            </button>
+            <button class="btn-action" onclick="resetCamera()">
+              ↺ Reset
+            </button>
+          </div>
+        </div>
+
+        <!-- AREA RENDER KANVAS -->
+        <div class="canvas-wrapper" id="canvasWrapper">
+          <canvas id="glCanvas"></canvas>
+          <div class="canvas-overlay-tip">
+            Drag mouse bebas ke segala arah • Klik face untuk melihat kalkulasi
+          </div>
+          <div class="canvas-overlay-info">
+            <div>Rotasi: <strong id="lblRotStatus">Bebas 360°</strong> | Auto: <strong id="lblAutoStatus">Aktif</strong></div>
+            <div>Face Terpilih: <strong id="lblSelectedFace">Face #0</strong></div>
+            <div>Culling: <strong id="lblVisibleCount">0</strong> tampak | <strong id="lblCulledCount">0</strong> dibuang</div>
+            <div>Posisi Cahaya (Lokal): <strong>(3.0, 3.0, 5.0)</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KARTU UJI CONTOH DOSEN -->
+      <div class="panel-card" style="border-color: rgba(56, 189, 248, 0.4);">
+        <div class="card-title">
+          <span><svg class="title-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v7.31M14 9.3V1.99M8.5 2h7M14 9.3a6.5 6.5 0 1 1-4 0"/></svg>Pengujian Rumus: Contoh Dosen</span>
+          <button class="btn-secondary" onclick="runLecturerTest()">Uji Contoh Dosen</button>
+        </div>
+        <p style="font-size: 0.8rem; color: var(--text-muted);">
+          Memvalidasi perhitungan Lambert dengan parameter acuan dosen: 
+          <code>kd = 0.8</code>, <code>I_light = 1.0</code>, dan <code>N·L = 0.707</code>.
+        </p>
+        <div class="modal-box" id="testResultBox">
+          <div style="font-weight: 700; color: var(--success); font-size: 0.82rem;">
+            ✓ Perhitungan Cocok Sempurna dengan Contoh Dosen!
+          </div>
+          <div style="font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6;">
+            1. I_diffuse = kd × I_light × (N · L)<br>
+            &nbsp;&nbsp;&nbsp;= 0.8 × 1.0 × 0.707 = <span class="highlight-val">0.5656</span><br>
+            2. Nilai RGB = round(0.5656 × 255) = round(144.228) = <span class="highlight-val">144</span><br>
+            3. Warna Dasar Abu-abu: R = G = B = 144 → <span class="highlight-val">RGB(144, 144, 144)</span>
+          </div>
+          <div class="color-preview-bar">
+            <div class="color-swatch-lg" style="background-color: rgb(144, 144, 144);"></div>
+            <div style="font-size: 0.78rem;">
+              <strong>rgb(144, 144, 144)</strong> — Warna hasil diffuse acuan dosen
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: CONTROLS & INSPECTION PANEL -->
+    <aside class="sidebar-panel">
+      <!-- PANEL KONTROL BOLA & CAHAYA -->
+      <div class="panel-card">
+        <div class="card-title">
+          <span><svg class="title-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>Parameter Geometri & Cahaya</span>
+        </div>
+
+        <!-- INPUT JUMLAH FLAT -->
+        <div class="form-group">
+          <label class="form-label" for="inputN">
+            <span>Jumlah flat diminta (N):</span>
+          </label>
+          <div class="form-row">
+            <input type="number" id="inputN" value="100" min="4" max="2000" step="1">
+            <button class="btn-primary" onclick="generateSphereFromInput()">Buat Bola</button>
+          </div>
+          <!-- Preset Cepat Sesuai Materi Dosen -->
+          <div style="display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap;">
+            <button class="btn-action" style="font-size: 0.72rem; padding: 4px 8px;" onclick="applyPreset(100)">N=100 (105 face)</button>
+            <button class="btn-action" style="font-size: 0.72rem; padding: 4px 8px;" onclick="applyPreset(97)">N=97 (98 face ganjil)</button>
+            <button class="btn-action" style="font-size: 0.72rem; padding: 4px 8px;" onclick="applyCustomSR(14, 3)">Contoh Dosen (14×3 = 42 face)</button>
+          </div>
+        </div>
+
+        <!-- STATISTIK AKTUAL -->
+        <div class="stats-box">
+          <div class="stats-row">
+            <span>Grid Segmen (S) × Ring (R):</span>
+            <strong id="lblGridSR">15 × 7</strong>
+          </div>
+          <div class="stats-row">
+            <span>Jumlah flat aktual (S × R):</span>
+            <strong id="lblActualFaces" style="color: var(--accent);">105 face</strong>
+          </div>
+          <div class="stats-row">
+            <span>Hemisfer (Z > 0 vs Z ≤ 0):</span>
+            <strong id="lblHemisphere" style="color: var(--text-main);">Depan: 53 | Belakang: 52</strong>
+          </div>
+          <div class="stats-row">
+            <span>Rumus Dosen:</span>
+            <span>R = round(√(N/2)), S = ceil(N/R)</span>
+          </div>
+        </div>
+
+        <!-- SLIDER KD -->
+        <div class="form-group">
+          <label class="form-label" for="sliderKd">
+            <span>Koefisien Difusi (kd):</span>
+            <span class="val" id="valKd">0.80</span>
+          </label>
+          <input type="range" id="sliderKd" min="0.0" max="1.0" step="0.02" value="0.8" oninput="updateLightingParams()">
+        </div>
+
+        <!-- SLIDER I_LIGHT -->
+        <div class="form-group">
+          <label class="form-label" for="sliderIlight">
+            <span>Intensitas Sumber Cahaya (I_light):</span>
+            <span class="val" id="valIlight">1.00</span>
+          </label>
+          <input type="range" id="sliderIlight" min="0.0" max="1.0" step="0.02" value="1.0" oninput="updateLightingParams()">
+        </div>
+      </div>
+
+      <!-- PANEL RINCIAN PERHITUNGAN PER FACE -->
+      <div class="panel-card">
+        <div class="card-title">
+          <span><svg class="title-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>Rincian Perhitungan Face Terpilih</span>
+          <span style="font-size: 0.72rem; color: var(--accent);" id="selectedFaceBadge">Index #0</span>
+        </div>
+
+        <div class="calc-box" id="calcDetailsBox">
+          <!-- Step 1: Vertices -->
+          <div class="calc-step">
+            <div class="step-title">1. Titik Sudut Face (Vertices)</div>
+            <div class="step-math" id="calcVerts">v0: (0.00, 1.00, 0.00)...</div>
+          </div>
+
+          <!-- Step 2: Centroid -->
+          <div class="calc-step">
+            <div class="step-title">2. Titik Tengah Face (Centroid C)</div>
+            <div class="step-math" id="calcCentroid">C = (0.00, 0.95, 0.20)</div>
+          </div>
+
+          <!-- Step 3: Normal -->
+          <div class="calc-step">
+            <div class="step-title">3. Vektor Normal Permukaan (N)</div>
+            <div class="step-math" id="calcNormal">N = normalize(cross(v1-v0, v2-v0))</div>
+            <div style="font-size: 0.72rem; color: var(--success);" id="calcNormalCheck">✓ Terverifikasi menghadap keluar (dot(N, C) > 0)</div>
+          </div>
+
+          <!-- Step 4: Light Vector -->
+          <div class="calc-step">
+            <div class="step-title">4. Vektor Arah Cahaya (L)</div>
+            <div class="step-math" id="calcLightDir">L = normalize(lightPos - C) = (0.41, 0.28, 0.86)</div>
+          </div>
+
+          <!-- Step 5: Dot Product -->
+          <div class="calc-step">
+            <div class="step-title">5. Perkalian Titik (N · L)</div>
+            <div class="step-math" id="calcNdotL">N · L = max(0, dot(N, L)) = <span class="highlight-val">0.707</span></div>
+          </div>
+
+          <!-- Step 6: Lambert Diffuse -->
+          <div class="calc-step">
+            <div class="step-title">6. Intensitas Difusi (I_diffuse)</div>
+            <div class="step-math" id="calcIdiffuse">I = kd × I_light × (N · L) = <span class="highlight-val">0.5656</span></div>
+          </div>
+
+          <!-- Step 7: RGB Conversion -->
+          <div class="calc-step">
+            <div class="step-title">7. Konversi Kanal RGB (0 - 255)</div>
+            <div class="step-math" id="calcRGB">RGB = round(I × 255) = <span class="highlight-val">144</span></div>
+            <div class="color-preview-bar">
+              <div class="color-swatch-lg" id="calcColorSwatch" style="background-color: rgb(144, 144, 144);"></div>
+              <div>
+                <strong id="calcRGBText">rgb(144, 144, 144)</strong>
+                <div style="font-size: 0.7rem; color: var(--text-dim);">Warna akhir face pada kanvas</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TABEL 10 FACE PERTAMA -->
+      <div class="panel-card">
+        <div class="card-title">
+          <span><svg class="title-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>Tabel 10 Face Pertama</span>
+          <span style="font-size: 0.7rem; color: var(--text-dim);">Klik baris untuk pilih face</span>
+        </div>
+        <div class="table-container">
+          <table id="firstFacesTable">
+            <thead>
+              <tr>
+                <th>Index</th>
+                <th>N · L</th>
+                <th>I_diffuse</th>
+                <th>RGB</th>
+                <th>Warna</th>
+              </tr>
+            </thead>
+            <tbody id="tableBodyFaces">
+              <!-- Diisi otomatis oleh JavaScript -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- FOOTER -->
+  <footer>
+    Tugas Mata Kuliah Grafika Komputer • Pemrograman Web Canvas 2D & Model Lambert Shading Mandiri
+  </footer>
+
+  <!-- ==========================================================================
+       LOGIKA JAVASCRIPT MURNI (TANPA LIBRARY EKSTERNAL)
+       ========================================================================== -->
+  <script>
+    /**
+     * ========================================================================
+     * STRUKTUR DATA & STATE APLIKASI
+     * ========================================================================
+     */
+    const state = {
+      // Parameter Geometri Bola
+      requestedN: 100, // Jumlah flat yang diminta
+      R: 7,            // Jumlah cincin vertikal (latitude rings)
+      S: 15,           // Jumlah segmen melingkar (longitude segments)
+      actualFaces: 105,// S * R
+      
+      // Mode Tampilan: 'flat' (warna konstan) atau 'lambert' (shading diffuse)
+      shadingMode: 'lambert',
+      showWireframe: true,
+
+      // Parameter Pencahayaan
+      kd: 0.8,         // Koefisien pantulan difusi (0.0 - 1.0)
+      I_light: 1.0,    // Intensitas sumber cahaya (0.0 - 1.0)
+      lightPos: { x: 3.0, y: 3.0, z: 5.0 }, // Posisi lampu di ruang 3D
+
+      // Kamera & Interaksi Rotasi Bebas 360° + Auto-Rotasi
+      rotationMatrix: null, // Matriks rotasi 3x3 akumulatif untuk rotasi bebas segala arah
+      autoRotate: true,     // Rotasi otomatis aktif default
+      autoRotateSpeed: 0.0035, // Kecepatan rotasi rendah yang stabil dan halus
+      cameraDistance: 3.6, // Jarak kamera perspektif dari origin
+      focalLength: 520,    // Jarak fokus proyeksi perspektif
+
+      // Data Mesh Bola
+      vertices: [],    // Array koordinat vertex {x, y, z}
+      faces: [],       // Array data face { indices: [...], normal, centroid, ... }
+      selectedFaceIdx: 0, // Indeks face yang sedang diinspeksi
+
+      // State mouse drag
+      isDragging: false,
+      lastMouseX: 0,
+      lastMouseY: 0,
+      dragMoved: false
+    };
+
+    // Referensi Elemen DOM
+    const canvas = document.getElementById('glCanvas');
+    const ctx = canvas.getContext('2d');
+    const canvasWrapper = document.getElementById('canvasWrapper');
+
+    /**
+     * ========================================================================
+     * OPERASI VEKTOR 3D DASAR (DITULIS MANUAL)
+     * ========================================================================
+     */
+    
+    // Penjumlahan vektor: A + B
+    function vec3Add(a, b) {
+      return { x: a.x + b.x, y: a.y + b.y, z: a.z + b.z };
+    }
+
+    // Pengurangan vektor: A - B
+    function vec3Sub(a, b) {
+      return { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z };
+    }
+
+    // Perkalian skalar: V * s
+    function vec3Scale(v, s) {
+      return { x: v.x * s, y: v.y * s, z: v.z * s };
+    }
+
+    // Perkalian titik (Dot Product): A · B
+    function vec3Dot(a, b) {
+      return a.x * b.x + a.y * b.y + a.z * b.z;
+    }
+
+    // Perkalian silang (Cross Product): A × B
+    function vec3Cross(a, b) {
+      return {
+        x: a.y * b.z - a.z * b.y,
+        y: a.z * b.x - a.x * b.z,
+        z: a.x * b.y - a.y * b.x
+      };
+    }
+
+    // Panjang / Magnitude vektor: |V|
+    function vec3Length(v) {
+      return Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+    }
+
+    // Normalisasi vektor satuan: V / |V|
+    function vec3Normalize(v) {
+      const len = vec3Length(v);
+      if (len < 0.000001) return { x: 0, y: 0, z: 0 };
+      return { x: v.x / len, y: v.y / len, z: v.z / len };
+    }
+
+    /**
+     * ========================================================================
+     * PEMBANGUNAN GEOMETRI BOLA (UV SPHERE)
+     * ========================================================================
+     * Radius = 1.0, Pusat di Origin (0,0,0).
+     * S segmen longitude × R ring latitude.
+     * Menggunakan rumus dosen:
+     *   R = round(sqrt(N / 2))
+     *   S = ceil(N / R)
+     *   Jumlah flat aktual = S * R
+     */
+    function buildSphereGeometry(N) {
+      // 1. Hitung pembagian cincin (R) dan segmen (S)
+      // Rumus dosen: R = round(sqrt(N / 2)), S = ceil(N / R)
+      const R = Math.max(2, Math.round(Math.sqrt(N / 2)));
+      const S = Math.max(3, Math.ceil(N / R));
+      buildSphereWithSR(S, R);
+    }
+
+    // Membangun bola berdasarkan segmen S dan ring R secara langsung
+    function buildSphereWithSR(S, R) {
+      const actualFacesCount = S * R;
+
+      state.R = R;
+      state.S = S;
+      state.actualFaces = actualFacesCount;
+
+      // Perbarui label status di antarmuka pengguna
+      document.getElementById('lblGridSR').textContent = `${S} × ${R}`;
+      document.getElementById('lblActualFaces').textContent = `${actualFacesCount} face`;
+      document.getElementById('badgeFaceCount').textContent = `Flat: ${actualFacesCount}`;
+
+      const vertices = [];
+      const faces = [];
+
+      // 2. Buat grid titik-titik (vertices) bola UV
+      // Kutub utara: phi = 0
+      // Kutub selatan: phi = PI
+      // Lingkaran cincin i dari 1 sampai R-1
+      
+      // Index 0: Kutub Utara (North Pole)
+      const northPoleIdx = 0;
+      vertices.push({ x: 0, y: 1, z: 0 });
+
+      // Cincin tengah i = 1 s/d R-1
+      const ringVertexIndices = []; // ringVertexIndices[r][s]
+      for (let r = 1; r < R; r++) {
+        const phi = (r * Math.PI) / R; // sudut dari kutub utara ke selatan
+        const y = Math.cos(phi);
+        const radiusRing = Math.sin(phi);
+
+        const currentRing = [];
+        for (let s = 0; s < S; s++) {
+          const theta = (s * 2 * Math.PI) / S; // sudut putar melingkar
+          const x = radiusRing * Math.sin(theta);
+          const z = radiusRing * Math.cos(theta);
+
+          const idx = vertices.length;
+          vertices.push({ x, y, z });
+          currentRing.push(idx);
+        }
+        ringVertexIndices.push(currentRing);
+      }
+
+      // Index terakhir: Kutub Selatan (South Pole)
+      const southPoleIdx = vertices.length;
+      vertices.push({ x: 0, y: -1, z: 0 });
+
+      // 3. Bangun Face (S * R buah face)
+      // Cincin 0 (Kutub Utara): S segitiga
+      for (let s = 0; s < S; s++) {
+        const nextS = (s + 1) % S;
+        const v0 = northPoleIdx;
+        const v1 = ringVertexIndices[0][s];
+        const v2 = ringVertexIndices[0][nextS];
+        faces.push({
+          index: faces.length,
+          indices: [v0, v1, v2], // Segitiga kutub utara
+          ring: 0,
+          segment: s
+        });
+      }
+
+      // Cincin 1 sampai R-2: Segiempat (Quad)
+      for (let r = 0; r < R - 2; r++) {
+        for (let s = 0; s < S; s++) {
+          const nextS = (s + 1) % S;
+          const v0 = ringVertexIndices[r][s];
+          const v1 = ringVertexIndices[r + 1][s];
+          const v2 = ringVertexIndices[r + 1][nextS];
+          const v3 = ringVertexIndices[r][nextS];
+          faces.push({
+            index: faces.length,
+            indices: [v0, v1, v2, v3], // Quad beraturan
+            ring: r + 1,
+            segment: s
+          });
+        }
+      }
+
+      // Cincin R-1 (Kutub Selatan): S segitiga
+      const lastRing = ringVertexIndices[R - 2];
+      for (let s = 0; s < S; s++) {
+        const nextS = (s + 1) % S;
+        const v0 = lastRing[s];
+        const v1 = southPoleIdx;
+        const v2 = lastRing[nextS];
+        faces.push({
+          index: faces.length,
+          indices: [v0, v1, v2], // Segitiga kutub selatan
+          ring: R - 1,
+          segment: s
+        });
+      }
+
+      state.vertices = vertices;
+      state.faces = faces;
+
+      // Jika pilihan sebelumnya melebihi jumlah face baru, reset ke 0
+      if (state.selectedFaceIdx >= faces.length) {
+        state.selectedFaceIdx = 0;
+      }
+
+      // Hitung parameter statis lokal face (Normal & Centroid)
+      computeFaceAttributes();
+
+      // Perbarui tabel 10 face pertama
+      updateFirstFacesTable();
+
+      // Perbarui inspeksi face yang dipilih
+      updateCalculationPanel();
+    }
+
+    /**
+     * ========================================================================
+     * PERHITUNGAN ATRIBUT FACE (CENTROID & NORMAL MENGHADAP KELUAR)
+     * ========================================================================
+     * Sesuai instruksi:
+     * - Titik tengah face C = rata-rata semua vertex face.
+     * - Normal N = normalize(cross(v1 - v0, v2 - v0)).
+     * - Pastikan N menghadap keluar: jika dot(N, centroid) < 0, balik tanda N.
+     */
+    function computeFaceAttributes() {
+      const verts = state.vertices;
+
+      for (let i = 0; i < state.faces.length; i++) {
+        const face = state.faces[i];
+        const idxs = face.indices;
+
+        // 1. Hitung Centroid (rata-rata koordinat semua titik sudut face)
+        let cx = 0, cy = 0, cz = 0;
+        for (let k = 0; k < idxs.length; k++) {
+          const v = verts[idxs[k]];
+          cx += v.x;
+          cy += v.y;
+          cz += v.z;
+        }
+        const count = idxs.length;
+        const centroid = { x: cx / count, y: cy / count, z: cz / count };
+        face.centroid = centroid;
+
+        // 2. Hitung Normal menggunakan cross product: cross(v1 - v0, v2 - v0)
+        const v0 = verts[idxs[0]];
+        const v1 = verts[idxs[1]];
+        const v2 = verts[idxs[2]];
+
+        const edge1 = vec3Sub(v1, v0);
+        const edge2 = vec3Sub(v2, v0);
+        let normal = vec3Normalize(vec3Cross(edge1, edge2));
+
+        // 3. Pastikan normal N selalu menghadap keluar:
+        // jika dot(N, centroid) < 0, balik tanda N.
+        const dotNC = vec3Dot(normal, centroid);
+        face.normalFlipped = false;
+        if (dotNC < 0) {
+          normal = vec3Scale(normal, -1);
+          face.normalFlipped = true;
+        }
+        face.normal = normal;
+        face.dotNC = dotNC;
+      }
+
+      // Hitung pembagian hemisfer (depan vs belakang: z > 0 vs z <= 0)
+      // Contoh dosen: 14 segmen x 3 ring = 42 face (21 depan + 21 belakang)
+      let frontCount = 0, backCount = 0;
+      for (let i = 0; i < state.faces.length; i++) {
+        if (state.faces[i].centroid.z > 0.000001) frontCount++;
+        else backCount++;
+      }
+      const lblHemi = document.getElementById('lblHemisphere');
+      if (lblHemi) {
+        lblHemi.textContent = `Depan: ${frontCount} | Belakang: ${backCount}`;
+      }
+    }
+
+    /**
+     * ========================================================================
+     * PERHITUNGAN PENCAHAYAAN MODEL LAMBERT
+     * ========================================================================
+     * Rumus per face:
+     * - Arah cahaya L = normalize(lightPos - C)
+     * - NdotL = max(0, dot(N, L))
+     * - I_diffuse = kd * I_light * NdotL
+     * - RGB = round(I_diffuse * 255)
+     */
+    function computeLambertShading(face, rotMatrix) {
+      // 1. Transformasikan normal dan centroid ke orientasi rotasi saat ini
+      // agar pencahayaan interaktif konsisten dengan posisi sumber cahaya di dunia.
+      const N_world = transformVector(face.normal, rotMatrix);
+      const C_world = transformVector(face.centroid, rotMatrix);
+
+      // 2. Vektor arah cahaya dari titik centroid face ke sumber cahaya
+      const L_vec = vec3Sub(state.lightPos, C_world);
+      const L = vec3Normalize(L_vec);
+
+      // 3. Dot product N · L (clamped ke 0 agar tidak bernilai negatif)
+      // Rumus Lambert: max(0, N · L)
+      const rawDot = vec3Dot(N_world, L);
+      const NdotL = Math.max(0, rawDot);
+
+      // 4. Intensitas difusi Lambert: I_diffuse = kd * I_light * max(0, N · L)
+      const I_diffuse = state.kd * state.I_light * NdotL;
+
+      // 5. BONUS: Blinn-Phong (opsional bonus materi kuliah)
+      // Catatan Slide Dosen: Rumus (N·H)^n di slide sebenarnya adalah Blinn-Phong (memakai half-vector).
+      // Phong klasik memakai (R·V)^n.
+      let I_spec = 0;
+      let I_total = I_diffuse;
+      if (state.shadingMode === 'blinn-phong') {
+        const camPos = { x: 0, y: 0, z: state.cameraDistance };
+        const V = vec3Normalize(vec3Sub(camPos, C_world));
+        const H = vec3Normalize(vec3Add(L, V)); // Half-vector H
+        const NdotH = Math.max(0, vec3Dot(N_world, H));
+        const shininess = 16.0;
+        const ks = 0.5;
+        I_spec = ks * Math.pow(NdotH, shininess);
+        I_total = I_diffuse + I_spec;
+      }
+
+      // 6. CATATAN JEBAKAN SLIDE DOSEN:
+      // Clamp intensitas total ke rentang [0.0, 1.0].
+      // (Contoh di slide jika I_total = 1.1 melebihi 1, harus di-clamp maksimal 1.0)
+      const I_clamped = Math.min(1.0, Math.max(0.0, I_total));
+
+      // 7. Konversi intensitas ke kanal warna RGB (0 - 255)
+      const channelVal = Math.max(0, Math.min(255, Math.round(I_clamped * 255)));
+
+      return {
+        N_world,
+        C_world,
+        L,
+        rawDot,
+        NdotL,
+        I_diffuse,
+        I_spec,
+        I_total,
+        I_clamped,
+        rgbValue: channelVal,
+        colorCss: `rgb(${channelVal}, ${channelVal}, ${channelVal})`
+      };
+    }
+
+    /**
+     * ========================================================================
+     * TRANSFORMASI ROTASI 3D BEBAS (MATRIKS 3X3)
+     * ========================================================================
+     * Memungkinkan rotasi bebas ke segala arah (tanpa pitch clamp / gimbal lock).
+     */
+    // Perkalian matriks 3x3: C = A * B
+    function mat3Multiply(a, b) {
+      return {
+        m00: a.m00 * b.m00 + a.m01 * b.m10 + a.m02 * b.m20,
+        m01: a.m00 * b.m01 + a.m01 * b.m11 + a.m02 * b.m21,
+        m02: a.m00 * b.m02 + a.m01 * b.m12 + a.m02 * b.m22,
+
+        m10: a.m10 * b.m00 + a.m11 * b.m10 + a.m12 * b.m20,
+        m11: a.m10 * b.m01 + a.m11 * b.m11 + a.m12 * b.m21,
+        m12: a.m10 * b.m02 + a.m11 * b.m12 + a.m12 * b.m22,
+
+        m20: a.m20 * b.m00 + a.m21 * b.m10 + a.m22 * b.m20,
+        m21: a.m20 * b.m01 + a.m21 * b.m11 + a.m22 * b.m21,
+        m22: a.m20 * b.m02 + a.m21 * b.m12 + a.m22 * b.m22,
+      };
+    }
+
+    // Membuat matriks rotasi delta dari pergeseran sudut dAngleX dan dAngleY
+    function makeDeltaRotation(dAngleX, dAngleY) {
+      const cosX = Math.cos(dAngleX), sinX = Math.sin(dAngleX);
+      const cosY = Math.cos(dAngleY), sinY = Math.sin(dAngleY);
+      return {
+        m00: cosY,         m01: sinY * sinX, m02: sinY * cosX,
+        m10: 0,            m11: cosX,        m12: -sinX,
+        m20: -sinY,        m21: cosY * sinX, m22: cosY * cosX
+      };
+    }
+
+    // Orthonormalisasi matriks untuk menjaga presisi dan mencegah distorsi numerik
+    function orthonormalizeMatrix(m) {
+      let x = { x: m.m00, y: m.m01, z: m.m02 };
+      let y = { x: m.m10, y: m.m11, z: m.m12 };
+
+      x = vec3Normalize(x);
+      const dotXY = vec3Dot(x, y);
+      y = vec3Normalize(vec3Sub(y, vec3Scale(x, dotXY)));
+      const z = vec3Cross(x, y);
+
+      return {
+        m00: x.x, m01: x.y, m02: x.z,
+        m10: y.x, m11: y.y, m12: y.z,
+        m20: z.x, m21: z.y, m22: z.z
+      };
+    }
+
+    // Mengalikan vektor 3D dengan matriks rotasi
+    function transformVector(v, m) {
+      return {
+        x: m.m00 * v.x + m.m01 * v.y + m.m02 * v.z,
+        y: m.m10 * v.x + m.m11 * v.y + m.m12 * v.z,
+        z: m.m20 * v.x + m.m21 * v.y + m.m22 * v.z
+      };
+    }
+
+    /**
+     * ========================================================================
+     * PROYEKSI PERSPEKTIF SEDERHANA KE LAYAR CANVAS 2D
+     * ========================================================================
+     * Kamera di (0, 0, cameraDistance) menghadap origin (0, 0, 0).
+     */
+    function project3Dto2D(point3D, centerX, centerY, focalLength, camDist) {
+      // Jarak dari kamera ke titik sepanjang sumbu kedalaman Z
+      const zCam = camDist - point3D.z;
+      
+      // Proyeksi perspektif standar: f / Z
+      const scale = focalLength / Math.max(0.1, zCam);
+      
+      return {
+        x: centerX + point3D.x * scale,
+        y: centerY - point3D.y * scale, // Sumbu Y dibalik karena koordinat canvas ke bawah
+        zDepth: zCam // Nilai kedalaman untuk Painter's Algorithm
+      };
+    }
+
+    /**
+     * ========================================================================
+     * PIPELINE UTAMA RENDERING CANVAS
+     * ========================================================================
+     * 1. Transformasi koordinat bola dengan rotasi X & Y
+     * 2. Back-face Culling: buang face yang membelakangi kamera
+     * 3. Painter's Algorithm: urutkan face dari yang terjauh ke terdekat
+     * 4. Pewarnaan: Flat shading murni vs Model Lambertian
+     * 5. Penggambaran poligon face pada canvas
+     */
+    let renderedVisibleFaces = []; // Menyimpan data face yang terlihat untuk pendeteksian klik
+
+    function renderScene() {
+      // Menyesuaikan ukuran buffer canvas dengan resolusi display perangkat (HiDPI)
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvasWrapper.getBoundingClientRect();
+      const displayWidth = Math.floor(rect.width);
+      const displayHeight = Math.floor(rect.height);
+
+      if (canvas.width !== displayWidth * dpr || canvas.height !== displayHeight * dpr) {
+        canvas.width = displayWidth * dpr;
+        canvas.height = displayHeight * dpr;
+      }
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      // Bersihkan kanvas dengan warna latar belakang gelap
+      ctx.clearRect(0, 0, displayWidth, displayHeight);
+
+      const centerX = displayWidth / 2;
+      const centerY = displayHeight / 2;
+      const rotMatrix = state.rotationMatrix || makeDeltaRotation(0.35, 0.55);
+
+      // 1. Transformasi seluruh vertex bola ke ruang dunia (World Space)
+      const transformedVerts = state.vertices.map(v => transformVector(v, rotMatrix));
+
+      // 2. Pemrosesan per face
+      const visibleFaces = [];
+      const camPos = { x: 0, y: 0, z: state.cameraDistance };
+
+      for (let i = 0; i < state.faces.length; i++) {
+        const face = state.faces[i];
+
+        // Hitung normal dan centroid terotasi
+        const N_rot = transformVector(face.normal, rotMatrix);
+        const C_rot = transformVector(face.centroid, rotMatrix);
+
+        // Vektor dari centroid face ke posisi kamera
+        const V_view = vec3Sub(camPos, C_rot);
+
+        // -------------------------------------------------------------
+        // BACK-FACE CULLING:
+        // Jika dot(N_rot, V_view) <= 0, permukaan membelakangi kamera.
+        // Buang face ini dan lewati proses penggambaran.
+        // -------------------------------------------------------------
+        const cullDot = vec3Dot(N_rot, V_view);
+        if (cullDot <= 0) {
+          continue; // Dibuang oleh back-face culling
+        }
+
+        // Proyeksikan setiap vertex face ke layar 2D canvas
+        const projectedPoints = face.indices.map(vIdx => {
+          return project3Dto2D(
+            transformedVerts[vIdx],
+            centerX,
+            centerY,
+            state.focalLength,
+            state.cameraDistance
+          );
+        });
+
+        // Hitung kedalaman rata-rata face untuk Painter's Algorithm
+        const depth = state.cameraDistance - C_rot.z;
+
+        // Hitung shading pencahayaan Lambert
+        const lambertData = computeLambertShading(face, rotMatrix);
+
+        visibleFaces.push({
+          face,
+          index: face.index,
+          projectedPoints,
+          depth,
+          lambertData
+        });
+      }
+
+      // -------------------------------------------------------------
+      // PAINTER'S ALGORITHM:
+      // Urutkan face dari yang terjauh ke terdekat (depth besar ke kecil).
+      // Menggambar yang jauh terlebih dahulu, ditimpa yang dekat.
+      // -------------------------------------------------------------
+      visibleFaces.sort((a, b) => b.depth - a.depth);
+      renderedVisibleFaces = visibleFaces;
+
+      // 3. Gambar masing-masing face ke Canvas 2D
+      for (let i = 0; i < visibleFaces.length; i++) {
+        const item = visibleFaces[i];
+        const pts = item.projectedPoints;
+        const isSelected = (item.index === state.selectedFaceIdx);
+
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let p = 1; p < pts.length; p++) {
+          ctx.lineTo(pts[p].x, pts[p].y);
+        }
+        ctx.closePath();
+
+        // Penentuan Warna Sesuai Mode Shading:
+        // a. Mode Flat Shading Murni: warna konstan seragam (Neobrutalism blue #5294FF)
+        // b. Mode Lambertian: warna abu-abu hasil perhitungan pencahayaan difusi
+        if (state.shadingMode === 'flat') {
+          // Warna flat konstan solid (tidak dipengaruhi cahaya)
+          ctx.fillStyle = '#5294FF';
+        } else {
+          // Model Lambert: hasil I_diffuse -> rgb(RGB, RGB, RGB)
+          ctx.fillStyle = item.lambertData.colorCss;
+        }
+        ctx.fill();
+
+        // Gambar Garis Tepi (Wireframe) / Garis Sorot Seleksi (Neobrutalism: garis hitam tegas)
+        if (isSelected) {
+          // Face yang sedang diklik/dipilih disorot dengan garis merah #FF4D50
+          ctx.strokeStyle = '#FF4D50';
+          ctx.lineWidth = 3.5;
+          ctx.stroke();
+        } else if (state.showWireframe) {
+          // Garis kisi-kisi wireframe hitam tegas khas neobrutalism
+          ctx.strokeStyle = '#000000';
+          ctx.lineWidth = 1.0;
+          ctx.stroke();
+        }
+      }
+
+      ctx.restore();
+
+      // Perbarui jumlah face tampak vs terbuang (culling)
+      const visibleCountElem = document.getElementById('lblVisibleCount');
+      const culledCountElem = document.getElementById('lblCulledCount');
+      if (visibleCountElem) visibleCountElem.textContent = `${visibleFaces.length}`;
+      if (culledCountElem) culledCountElem.textContent = `${state.faces.length - visibleFaces.length}`;
+
+      // Perbarui label status rotasi di overlay kanvas
+      const autoElem = document.getElementById('lblAutoStatus');
+      if (autoElem) autoElem.textContent = state.autoRotate ? 'Aktif' : 'Jeda';
+    }
+
+    /**
+     * ========================================================================
+     * PENDETEKSIAN KLIK PADA FACE (POINT-IN-POLYGON)
+     * ========================================================================
+     */
+    function isPointInsidePolygon(px, py, polygon) {
+      // Algoritma Ray-Casting untuk memeriksa apakah titik berada di dalam poligon 2D
+      let inside = false;
+      for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+        const xi = polygon[i].x, yi = polygon[i].y;
+        const xj = polygon[j].x, yj = polygon[j].y;
+
+        const intersect = ((yi > py) !== (yj > py)) &&
+                          (px < (xj - xi) * (py - yi) / (yj - yi) + xi);
+        if (intersect) inside = !inside;
+      }
+      return inside;
+    }
+
+    function handleCanvasClick(mouseX, mouseY) {
+      // Loop dari face yang digambar paling akhir (paling dekat dengan kamera) ke yang paling jauh
+      for (let i = renderedVisibleFaces.length - 1; i >= 0; i--) {
+        const item = renderedVisibleFaces[i];
+        if (isPointInsidePolygon(mouseX, mouseY, item.projectedPoints)) {
+          selectFace(item.index);
+          return;
+        }
+      }
+    }
+
+    function selectFace(index) {
+      if (index < 0 || index >= state.faces.length) return;
+      state.selectedFaceIdx = index;
+      document.getElementById('lblSelectedFace').textContent = `Face #${index}`;
+      document.getElementById('selectedFaceBadge').textContent = `Index #${index}`;
+
+      updateCalculationPanel();
+      highlightTableRow(index);
+      renderScene();
+    }
+
+    /**
+     * ========================================================================
+     * PEMBARUAN PANEL RINCIAN PERHITUNGAN
+     * ========================================================================
+     */
+    function updateCalculationPanel() {
+      const face = state.faces[state.selectedFaceIdx];
+      if (!face) return;
+
+      const rotMatrix = state.rotationMatrix || makeDeltaRotation(0.35, 0.55);
+      const lambert = computeLambertShading(face, rotMatrix);
+
+      // 1. Tampilkan Titik Sudut (Vertices)
+      const vertStrs = face.indices.map((idx, i) => {
+        const v = state.vertices[idx];
+        return `v${i}: (${v.x.toFixed(2)}, ${v.y.toFixed(2)}, ${v.z.toFixed(2)})`;
+      });
+      document.getElementById('calcVerts').innerHTML = vertStrs.join('<br>');
+
+      // 2. Centroid C
+      const C = face.centroid;
+      document.getElementById('calcCentroid').textContent = 
+        `C = (${C.x.toFixed(3)}, ${C.y.toFixed(3)}, ${C.z.toFixed(3)})`;
+
+      // 3. Normal N
+      const N = face.normal;
+      document.getElementById('calcNormal').textContent = 
+        `N = (${N.x.toFixed(3)}, ${N.y.toFixed(3)}, ${N.z.toFixed(3)})`;
+      
+      const normalNote = document.getElementById('calcNormalCheck');
+      if (face.normalFlipped) {
+        normalNote.textContent = '✓ Dibalik tanda karena dot(N, C) < 0 agar menghadap keluar';
+        normalNote.style.color = 'var(--warning)';
+      } else {
+        normalNote.textContent = '✓ Menghadap keluar (dot(N, C) ≥ 0)';
+        normalNote.style.color = 'var(--success)';
+      }
+
+      // 4. Vektor Arah Cahaya L
+      const L = lambert.L;
+      document.getElementById('calcLightDir').textContent = 
+        `L = (${L.x.toFixed(3)}, ${L.y.toFixed(3)}, ${L.z.toFixed(3)}) [posisi: (3, 3, 5)]`;
+
+      // 5. N · L
+      document.getElementById('calcNdotL').innerHTML = 
+        `N · L = max(0, dot(N, L)) = <span class="highlight-val">${lambert.NdotL.toFixed(4)}</span>`;
+
+      // 6. I_diffuse (dan I_total jika mode Blinn-Phong)
+      if (state.shadingMode === 'blinn-phong') {
+        document.getElementById('calcIdiffuse').innerHTML = 
+          `I = I_diff (${lambert.I_diffuse.toFixed(4)}) + I_spec (${lambert.I_spec.toFixed(4)}) = <span class="highlight-val">${lambert.I_total.toFixed(4)}</span> (clamp: ${lambert.I_clamped.toFixed(4)})`;
+      } else {
+        document.getElementById('calcIdiffuse').innerHTML = 
+          `I = ${state.kd.toFixed(2)} × ${state.I_light.toFixed(2)} × ${lambert.NdotL.toFixed(4)} = <span class="highlight-val">${lambert.I_diffuse.toFixed(4)}</span>`;
+      }
+
+      // 7. Nilai RGB
+      const val = lambert.rgbValue;
+      document.getElementById('calcRGB').innerHTML = 
+        `RGB = round(${lambert.I_clamped.toFixed(4)} × 255) = <span class="highlight-val">${val}</span>`;
+      document.getElementById('calcColorSwatch').style.backgroundColor = lambert.colorCss;
+      document.getElementById('calcRGBText').textContent = `rgb(${val}, ${val}, ${val})`;
+    }
+
+    /**
+     * ========================================================================
+     * TABEL 10 FACE PERTAMA
+     * ========================================================================
+     */
+    function updateFirstFacesTable() {
+      const tbody = document.getElementById('tableBodyFaces');
+      tbody.innerHTML = '';
+
+      const rotMatrix = state.rotationMatrix || makeDeltaRotation(0.35, 0.55);
+      const count = Math.min(10, state.faces.length);
+
+      for (let i = 0; i < count; i++) {
+        const face = state.faces[i];
+        const lambert = computeLambertShading(face, rotMatrix);
+
+        const tr = document.createElement('tr');
+        tr.id = `rowFace-${i}`;
+        if (i === state.selectedFaceIdx) tr.classList.add('selected-row');
+
+        tr.onclick = () => selectFace(i);
+
+        tr.innerHTML = `
+          <td><strong>#${face.index}</strong></td>
+          <td>${lambert.NdotL.toFixed(3)}</td>
+          <td>${lambert.I_diffuse.toFixed(3)}</td>
+          <td>${lambert.rgbValue}</td>
+          <td>
+            <span class="swatch-mini" style="background-color: ${lambert.colorCss};"></span>
+            rgb(${lambert.rgbValue})
+          </td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    function highlightTableRow(index) {
+      for (let i = 0; i < 10; i++) {
+        const row = document.getElementById(`rowFace-${i}`);
+        if (row) {
+          if (i === index) row.classList.add('selected-row');
+          else row.classList.remove('selected-row');
+        }
+      }
+    }
+
+    /**
+     * ========================================================================
+     * KONTROL ANTARMUKA PENGGUNA (UI CONTROLS & EVENT LISTENERS)
+     * ========================================================================
+     */
+    function setShadingMode(mode) {
+      state.shadingMode = mode;
+      document.getElementById('btnModeFlat').classList.toggle('active', mode === 'flat');
+      document.getElementById('btnModeLambert').classList.toggle('active', mode === 'lambert');
+      const btnBlinn = document.getElementById('btnModeBlinn');
+      if (btnBlinn) btnBlinn.classList.toggle('active', mode === 'blinn-phong');
+
+      let badgeText = 'Mode: Lambertian';
+      if (mode === 'flat') badgeText = 'Mode: Flat Shading Murni';
+      else if (mode === 'blinn-phong') badgeText = 'Mode: Blinn-Phong (Bonus Slide)';
+      document.getElementById('badgeMode').textContent = badgeText;
+
+      updateCalculationPanel();
+      updateFirstFacesTable();
+      renderScene();
+    }
+
+    function applyPreset(N) {
+      document.getElementById('inputN').value = N;
+      state.requestedN = N;
+      buildSphereGeometry(N);
+      renderScene();
+    }
+
+    function applyCustomSR(S, R) {
+      document.getElementById('inputN').value = S * R;
+      state.requestedN = S * R;
+      buildSphereWithSR(S, R);
+      renderScene();
+    }
+
+    function toggleWireframe() {
+      state.showWireframe = !state.showWireframe;
+      document.getElementById('wireIcon').textContent = state.showWireframe ? '▣' : '▢';
+      renderScene();
+    }
+
+    function toggleAutoRotate() {
+      state.autoRotate = !state.autoRotate;
+      const btn = document.getElementById('btnToggleAuto');
+      if (btn) {
+        btn.textContent = state.autoRotate ? '⏸ Jeda Putar' : '⏵ Putar Otomatis';
+      }
+      const autoElem = document.getElementById('lblAutoStatus');
+      if (autoElem) autoElem.textContent = state.autoRotate ? 'Aktif' : 'Jeda';
+    }
+
+    function resetCamera() {
+      state.rotationMatrix = makeDeltaRotation(0.35, 0.55);
+      renderScene();
+      updateCalculationPanel();
+      updateFirstFacesTable();
+    }
+
+    function generateSphereFromInput() {
+      const input = document.getElementById('inputN');
+      let n = parseInt(input.value, 10);
+      if (isNaN(n) || n < 4) n = 4;
+      if (n > 2000) n = 2000;
+      input.value = n;
+      state.requestedN = n;
+
+      buildSphereGeometry(n);
+      renderScene();
+    }
+
+    function updateLightingParams() {
+      state.kd = parseFloat(document.getElementById('sliderKd').value);
+      state.I_light = parseFloat(document.getElementById('sliderIlight').value);
+
+      document.getElementById('valKd').textContent = state.kd.toFixed(2);
+      document.getElementById('valIlight').textContent = state.I_light.toFixed(2);
+
+      updateCalculationPanel();
+      updateFirstFacesTable();
+      renderScene();
+    }
+
+    // Tombol "Uji contoh dosen"
+    function runLecturerTest() {
+      // 1. Terapkan nilai acuan contoh dosen
+      state.kd = 0.8;
+      state.I_light = 1.0;
+      document.getElementById('sliderKd').value = 0.8;
+      document.getElementById('sliderIlight').value = 1.0;
+      document.getElementById('valKd').textContent = '0.80';
+      document.getElementById('valIlight').textContent = '1.00';
+
+      // 2. Tampilkan kotak pengujian dan rincian langkahnya
+      const testBox = document.getElementById('testResultBox');
+      testBox.classList.add('show');
+
+      // 3. Pastikan mode Lambertian aktif
+      setShadingMode('lambert');
+
+      // Perbarui tampilan scene
+      updateCalculationPanel();
+      updateFirstFacesTable();
+      renderScene();
+    }
+
+    /**
+     * ========================================================================
+     * EVENT MOUSE & TOUCH DRAG UNTUK ROTASI BOLA 3D BEBAS KE SEGALA ARAH
+     * ========================================================================
+     */
+    canvasWrapper.addEventListener('mousedown', (e) => {
+      state.isDragging = true;
+      state.lastMouseX = e.clientX;
+      state.lastMouseY = e.clientY;
+      state.dragMoved = false;
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!state.isDragging) return;
+
+      const deltaX = e.clientX - state.lastMouseX;
+      const deltaY = e.clientY - state.lastMouseY;
+
+      if (Math.abs(deltaX) > 2 || Math.abs(deltaY) > 2) {
+        state.dragMoved = true;
+      }
+
+      // Rotasi bebas ke segala arah (tanpa pitch clamp / gimbal lock):
+      // Drag horizontal memutar pada sumbu Y layar, drag vertikal memutar pada sumbu X layar
+      const dAngleX = deltaY * 0.007;
+      const dAngleY = deltaX * 0.007;
+
+      const deltaR = makeDeltaRotation(dAngleX, dAngleY);
+      state.rotationMatrix = mat3Multiply(deltaR, state.rotationMatrix);
+
+      state.lastMouseX = e.clientX;
+      state.lastMouseY = e.clientY;
+
+      renderScene();
+      updateCalculationPanel();
+      updateFirstFacesTable();
+    });
+
+    window.addEventListener('mouseup', (e) => {
+      if (!state.isDragging) return;
+      state.isDragging = false;
+
+      // Orthonormalize matriks rotasi setelah selesai drag agar tetap presisi
+      state.rotationMatrix = orthonormalizeMatrix(state.rotationMatrix);
+
+      // Jika mouse tidak di-drag jauh, anggap sebagai aksi KLIK untuk memilih face
+      if (!state.dragMoved) {
+        const rect = canvas.getBoundingClientRect();
+        const clickX = e.clientX - rect.left;
+        const clickY = e.clientY - rect.top;
+        handleCanvasClick(clickX, clickY);
+      }
+    });
+
+    // Dukungan Touch untuk layar sentuh / mobile
+    canvasWrapper.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        state.isDragging = true;
+        state.lastMouseX = e.touches[0].clientX;
+        state.lastMouseY = e.touches[0].clientY;
+        state.dragMoved = false;
+      }
+    }, { passive: true });
+
+    window.addEventListener('touchmove', (e) => {
+      if (!state.isDragging || e.touches.length !== 1) return;
+
+      const deltaX = e.touches[0].clientX - state.lastMouseX;
+      const deltaY = e.touches[0].clientY - state.lastMouseY;
+
+      if (Math.abs(deltaX) > 2 || Math.abs(deltaY) > 2) {
+        state.dragMoved = true;
+      }
+
+      const dAngleX = deltaY * 0.007;
+      const dAngleY = deltaX * 0.007;
+
+      const deltaR = makeDeltaRotation(dAngleX, dAngleY);
+      state.rotationMatrix = mat3Multiply(deltaR, state.rotationMatrix);
+
+      state.lastMouseX = e.touches[0].clientX;
+      state.lastMouseY = e.touches[0].clientY;
+
+      renderScene();
+      updateCalculationPanel();
+      updateFirstFacesTable();
+    }, { passive: true });
+
+    window.addEventListener('touchend', (e) => {
+      if (!state.isDragging) return;
+      state.isDragging = false;
+      state.rotationMatrix = orthonormalizeMatrix(state.rotationMatrix);
+
+      if (!state.dragMoved && e.changedTouches.length > 0) {
+        const rect = canvas.getBoundingClientRect();
+        const clickX = e.changedTouches[0].clientX - rect.left;
+        const clickY = e.changedTouches[0].clientY - rect.top;
+        handleCanvasClick(clickX, clickY);
+      }
+    }, { passive: true });
+
+    // Responsif jika ukuran jendela browser berubah
+    window.addEventListener('resize', () => {
+      renderScene();
+    });
+
+    /**
+     * ========================================================================
+     * ANIMATION LOOP: AUTO-ROTASI KECEPATAN RENDAH
+     * ========================================================================
+     */
+    let frameCounter = 0;
+    function animationLoop() {
+      requestAnimationFrame(animationLoop);
+
+      // Jika auto-rotate aktif dan pengguna sedang tidak men-drag bola
+      if (state.autoRotate && !state.isDragging && state.rotationMatrix) {
+        // Rotasi rendah otomatis pada sumbu Y (0.0035 radian per frame)
+        const autoDelta = makeDeltaRotation(0, state.autoRotateSpeed);
+        state.rotationMatrix = mat3Multiply(autoDelta, state.rotationMatrix);
+
+        frameCounter++;
+        // Orthonormalize setiap 120 frame untuk stabilitas numerik jangka panjang
+        if (frameCounter % 120 === 0) {
+          state.rotationMatrix = orthonormalizeMatrix(state.rotationMatrix);
+        }
+
+        renderScene();
+        updateCalculationPanel();
+        updateFirstFacesTable();
+      }
+    }
+
+    /**
+     * ========================================================================
+     * INISIALISASI SAAT HALAMAN PERTAMA KALI DIMUAT
+     * ========================================================================
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      // Inisialisasi matriks orientasi awal
+      state.rotationMatrix = makeDeltaRotation(0.35, 0.55);
+
+      // Buat bola default dengan N = 100
+      buildSphereGeometry(state.requestedN);
+      renderScene();
+
+      // Mulai loop animasi auto-rotasi
+      requestAnimationFrame(animationLoop);
+    });
+  </script>
+</body>
+</html>
