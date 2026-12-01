@@ -281,9 +281,7 @@
       position: relative;
       width: 100%;
       height: 580px;
-      background-color: #ffffff;
-      background-image: radial-gradient(#94a3b8 1.5px, transparent 1.5px);
-      background-size: 20px 20px;
+      background-color: #010206;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -656,16 +654,40 @@
       margin-right: 6px;
     }
 
-    /* TEST CASE MODAL / CARD */
-    .modal-box {
+    /* CAMERA COORDINATE CONTROLS */
+    .coord-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .coord-field {
       display: flex;
       flex-direction: column;
-      background-color: var(--background);
+      gap: 4px;
+    }
+
+    .coord-field label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      font-family: var(--font-mono);
+    }
+
+    .camera-note {
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 6px 10px;
       border: 2px solid var(--border);
-      box-shadow: 3px 3px 0px 0px var(--border);
       border-radius: var(--radius-base);
-      padding: 12px;
-      gap: 8px;
+      background-color: var(--background);
+    }
+
+    .camera-note.warn {
+      background-color: #fef08a;
+    }
+
+    .camera-note.error {
+      background-color: #fecaca;
     }
 
     /* FOOTER */
@@ -757,36 +779,8 @@
             <div>Rotasi: <strong id="lblRotStatus">Bebas 360°</strong> | Auto: <strong id="lblAutoStatus">Aktif</strong></div>
             <div>Face Terpilih: <strong id="lblSelectedFace">Face #0</strong></div>
             <div>Culling: <strong id="lblVisibleCount">0</strong> tampak | <strong id="lblCulledCount">0</strong> dibuang</div>
+            <div>Posisi Kamera: <strong id="lblCameraPos">(0.0, 0.0, 3.6)</strong></div>
             <div>Posisi Cahaya (Lokal): <strong>(3.0, 3.0, 5.0)</strong></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- KARTU UJI CONTOH DOSEN -->
-      <div class="panel-card" style="border-color: rgba(56, 189, 248, 0.4);">
-        <div class="card-title">
-          <span><svg class="title-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v7.31M14 9.3V1.99M8.5 2h7M14 9.3a6.5 6.5 0 1 1-4 0"/></svg>Pengujian Rumus: Contoh Dosen</span>
-          <button class="btn-secondary" onclick="runLecturerTest()">Uji Contoh Dosen</button>
-        </div>
-        <p style="font-size: 0.8rem; color: var(--text-muted);">
-          Memvalidasi perhitungan Lambert dengan parameter acuan dosen: 
-          <code>kd = 0.8</code>, <code>I_light = 1.0</code>, dan <code>N·L = 0.707</code>.
-        </p>
-        <div class="modal-box" id="testResultBox">
-          <div style="font-weight: 700; color: var(--success); font-size: 0.82rem;">
-            ✓ Perhitungan Cocok Sempurna dengan Contoh Dosen!
-          </div>
-          <div style="font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6;">
-            1. I_diffuse = kd × I_light × (N · L)<br>
-            &nbsp;&nbsp;&nbsp;= 0.8 × 1.0 × 0.707 = <span class="highlight-val">0.5656</span><br>
-            2. Nilai RGB = round(0.5656 × 255) = round(144.228) = <span class="highlight-val">144</span><br>
-            3. Warna Dasar Abu-abu: R = G = B = 144 → <span class="highlight-val">RGB(144, 144, 144)</span>
-          </div>
-          <div class="color-preview-bar">
-            <div class="color-swatch-lg" style="background-color: rgb(144, 144, 144);"></div>
-            <div style="font-size: 0.78rem;">
-              <strong>rgb(144, 144, 144)</strong> — Warna hasil diffuse acuan dosen
-            </div>
           </div>
         </div>
       </div>
@@ -853,6 +847,42 @@
             <span class="val" id="valIlight">1.00</span>
           </label>
           <input type="range" id="sliderIlight" min="0.0" max="1.0" step="0.02" value="1.0" oninput="updateLightingParams()">
+        </div>
+      </div>
+
+      <!-- PANEL KONTROL POSISI KAMERA -->
+      <div class="panel-card">
+        <div class="card-title">
+          <span><svg class="title-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Posisi Kamera (Look-At Origin)</span>
+          <span style="font-size: 0.72rem; font-family: var(--font-mono);" id="lblCamDist">r = 3.60</span>
+        </div>
+
+        <div class="form-group">
+          <div class="coord-grid">
+            <div class="coord-field">
+              <label for="inputCamX">Kamera X</label>
+              <input type="number" id="inputCamX" value="0" step="0.5">
+            </div>
+            <div class="coord-field">
+              <label for="inputCamY">Kamera Y</label>
+              <input type="number" id="inputCamY" value="0" step="0.5">
+            </div>
+            <div class="coord-field">
+              <label for="inputCamZ">Kamera Z</label>
+              <input type="number" id="inputCamZ" value="3.6" step="0.5">
+            </div>
+          </div>
+          <button class="btn-primary" style="width: 100%;" onclick="applyCameraFromInput()">Terapkan Posisi Kamera</button>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+            <button class="btn-action" style="font-size: 0.72rem; padding: 4px 8px;" onclick="setCameraPreset(0, 0, 3.6)">Depan (+Z)</button>
+            <button class="btn-action" style="font-size: 0.72rem; padding: 4px 8px;" onclick="setCameraPreset(0, 0, -3.6)">Belakang (-Z)</button>
+            <button class="btn-action" style="font-size: 0.72rem; padding: 4px 8px;" onclick="setCameraPreset(3.6, 0, 0)">Kanan (+X)</button>
+            <button class="btn-action" style="font-size: 0.72rem; padding: 4px 8px;" onclick="setCameraPreset(-3.6, 0, 0)">Kiri (-X)</button>
+            <button class="btn-action" style="font-size: 0.72rem; padding: 4px 8px;" onclick="setCameraPreset(0, 3.6, 0)">Atas (+Y)</button>
+          </div>
+          <div class="camera-note" id="cameraStatusNote">
+            Kamera aktif di (0.00, 0.00, 3.60) menghadap pusat bola (0, 0, 0).
+          </div>
         </div>
       </div>
 
@@ -976,7 +1006,7 @@
       rotationMatrix: null, // Matriks rotasi 3x3 akumulatif untuk rotasi bebas segala arah
       autoRotate: true,     // Rotasi otomatis aktif default
       autoRotateSpeed: 0.0035, // Kecepatan rotasi rendah yang stabil dan halus
-      cameraDistance: 3.6, // Jarak kamera perspektif dari origin
+      cameraPos: { x: 0.0, y: 0.0, z: 3.6 }, // Posisi kamera 3D menghadap origin (0, 0, 0)
       focalLength: 520,    // Jarak fokus proyeksi perspektif
 
       // Data Mesh Bola
@@ -1272,8 +1302,7 @@
       let I_spec = 0;
       let I_total = I_diffuse;
       if (state.shadingMode === 'blinn-phong') {
-        const camPos = { x: 0, y: 0, z: state.cameraDistance };
-        const V = vec3Normalize(vec3Sub(camPos, C_world));
+        const V = vec3Normalize(vec3Sub(state.cameraPos, C_world));
         const H = vec3Normalize(vec3Add(L, V)); // Half-vector H
         const NdotH = Math.max(0, vec3Dot(N_world, H));
         const shininess = 16.0;
@@ -1367,21 +1396,40 @@
 
     /**
      * ========================================================================
-     * PROYEKSI PERSPEKTIF SEDERHANA KE LAYAR CANVAS 2D
+     * PROYEKSI PERSPEKTIF KAMERA 3D (LOOK-AT ORIGIN) KE LAYAR CANVAS 2D
      * ========================================================================
-     * Kamera di (0, 0, cameraDistance) menghadap origin (0, 0, 0).
+     * Kamera berada pada camPos dan selalu menghadap origin (0, 0, 0).
      */
-    function project3Dto2D(point3D, centerX, centerY, focalLength, camDist) {
-      // Jarak dari kamera ke titik sepanjang sumbu kedalaman Z
-      const zCam = camDist - point3D.z;
-      
-      // Proyeksi perspektif standar: f / Z
-      const scale = focalLength / Math.max(0.1, zCam);
-      
+    function computeCameraBasis(camPos) {
+      // Arah pandang kamera menuju pusat bola (0, 0, 0)
+      const forward = vec3Normalize(vec3Scale(camPos, -1));
+      // Fallback sumbu atas saat kamera tepat di atas/bawah kutub (sumbu Y)
+      const worldUp = Math.abs(forward.y) > 0.999
+        ? { x: 0, y: 0, z: forward.y > 0 ? 1 : -1 }
+        : { x: 0, y: 1, z: 0 };
+
+      const right = vec3Normalize(vec3Cross(forward, worldUp));
+      const up = vec3Cross(right, forward);
+      return { camPos, right, up, forward };
+    }
+
+    function project3Dto2D(point3D, centerX, centerY, focalLength, camBasis) {
+      const rel = vec3Sub(point3D, camBasis.camPos);
+      const xCam = vec3Dot(rel, camBasis.right);
+      const yCam = vec3Dot(rel, camBasis.up);
+      const zCam = vec3Dot(rel, camBasis.forward);
+
+      if (zCam <= 0.1) {
+        return null; // Titik berada di belakang kamera atau terlalu dekat
+      }
+
+      // Proyeksi perspektif standar: f / Z_view
+      const scale = focalLength / zCam;
+
       return {
-        x: centerX + point3D.x * scale,
-        y: centerY - point3D.y * scale, // Sumbu Y dibalik karena koordinat canvas ke bawah
-        zDepth: zCam // Nilai kedalaman untuk Painter's Algorithm
+        x: centerX + xCam * scale,
+        y: centerY - yCam * scale, // Sumbu Y dibalik karena koordinat canvas ke bawah
+        zDepth: zCam // Nilai kedalaman di View Space
       };
     }
 
@@ -1396,6 +1444,141 @@
      * 5. Penggambaran poligon face pada canvas
      */
     let renderedVisibleFaces = []; // Menyimpan data face yang terlihat untuk pendeteksian klik
+    let spaceBackdropCache = { canvas: null, width: 0, height: 0, dpr: 0 };
+
+    function createSeededRng(seed) {
+      let s = seed >>> 0;
+      return () => {
+        s = (s + 0x6D2B79F5) | 0;
+        let t = Math.imul(s ^ (s >>> 15), 1 | s);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function drawNebulaBlob(bctx, cx, cy, rx, ry, angle, innerColor, midColor) {
+      bctx.save();
+      bctx.translate(cx, cy);
+      bctx.rotate(angle);
+      bctx.scale(1, ry / rx);
+      const grad = bctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+      grad.addColorStop(0, innerColor);
+      grad.addColorStop(0.45, midColor);
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      bctx.fillStyle = grad;
+      bctx.beginPath();
+      bctx.arc(0, 0, rx, 0, Math.PI * 2);
+      bctx.fill();
+      bctx.restore();
+    }
+
+    function getSpaceBackdrop(width, height, dpr) {
+      if (
+        spaceBackdropCache.canvas &&
+        spaceBackdropCache.width === width &&
+        spaceBackdropCache.height === height &&
+        spaceBackdropCache.dpr === dpr
+      ) {
+        return spaceBackdropCache.canvas;
+      }
+
+      const off = document.createElement('canvas');
+      off.width = Math.max(1, Math.floor(width * dpr));
+      off.height = Math.max(1, Math.floor(height * dpr));
+      const bctx = off.getContext('2d');
+      bctx.scale(dpr, dpr);
+
+      const rng = createSeededRng(4207);
+
+      // 1. Dasar ruang angkasa pekat
+      const bgGrad = bctx.createLinearGradient(0, 0, width, height);
+      bgGrad.addColorStop(0, '#010206');
+      bgGrad.addColorStop(0.5, '#030812');
+      bgGrad.addColorStop(1, '#010205');
+      bctx.fillStyle = bgGrad;
+      bctx.fillRect(0, 0, width, height);
+
+      // 2. Pita nebula diagonal (kiri-bawah ke kanan-atas) bernuansa teal & inti amber hangat
+      const tealNodes = [
+        [0.32, 0.84, 0.22, 0.09, -0.65, 'rgba(16, 78, 98, 0.22)', 'rgba(10, 52, 68, 0.09)'],
+        [0.43, 0.68, 0.26, 0.11, -0.62, 'rgba(20, 96, 118, 0.24)', 'rgba(12, 60, 78, 0.10)'],
+        [0.54, 0.50, 0.24, 0.10, -0.60, 'rgba(22, 104, 126, 0.22)', 'rgba(12, 60, 78, 0.09)'],
+        [0.64, 0.34, 0.18, 0.08, -0.64, 'rgba(18, 86, 112, 0.20)', 'rgba(10, 48, 68, 0.08)'],
+      ];
+      for (const [nx, ny, rrx, rry, ang, c0, c1] of tealNodes) {
+        drawNebulaBlob(bctx, nx * width, ny * height, rrx * width, rry * width, ang, c0, c1);
+      }
+
+      // Inti nebula hangat amber/karat & sentuhan gugus bintang biru-violet
+      const coreNodes = [
+        [0.50, 0.56, 0.085, 0.055, -0.95, 'rgba(186, 114, 62, 0.26)', 'rgba(128, 74, 42, 0.11)'],
+        [0.515, 0.52, 0.060, 0.042, -0.75, 'rgba(218, 154, 94, 0.22)', 'rgba(148, 88, 50, 0.09)'],
+        [0.485, 0.60, 0.055, 0.038, -1.10, 'rgba(162, 96, 54, 0.20)', 'rgba(96, 56, 36, 0.07)'],
+        [0.60, 0.39, 0.045, 0.032, -0.55, 'rgba(112, 134, 255, 0.20)', 'rgba(42, 76, 148, 0.07)'],
+        [0.37, 0.77, 0.048, 0.034, -0.65, 'rgba(102, 132, 245, 0.18)', 'rgba(34, 68, 128, 0.06)'],
+      ];
+      for (const [nx, ny, rrx, rry, ang, c0, c1] of coreNodes) {
+        drawNebulaBlob(bctx, nx * width, ny * height, rrx * width, rry * width, ang, c0, c1);
+      }
+
+      // 3. Partikel micro-dust sepanjang pita diagonal untuk tekstur kabut galaksi alami
+      for (let i = 0; i < 420; i++) {
+        const t = rng();
+        const spread = (rng() + rng() - 1) * 0.11;
+        const px = (0.27 + t * 0.44 + spread) * width;
+        const py = (0.88 - t * 0.66 + spread * 0.7) * height;
+        const r = 0.8 + rng() * 2.6;
+        const isWarmCore = Math.abs(t - 0.52) < 0.16 && Math.abs(spread) < 0.045;
+        bctx.fillStyle = isWarmCore
+          ? `rgba(212, 142, 86, ${(0.03 + rng() * 0.065).toFixed(3)})`
+          : `rgba(56, 138, 162, ${(0.02 + rng() * 0.045).toFixed(3)})`;
+        bctx.beginPath();
+        bctx.arc(px, py, r, 0, Math.PI * 2);
+        bctx.fill();
+      }
+
+      // 4. Medan bintang (starfield) tajam + glow lembut pada bintang terang
+      const starColors = ['#ffffff', '#d6e6ff', '#ffe9c8', '#a8c7ff', '#ffd7aa'];
+      const totalStars = 300;
+      for (let i = 0; i < totalStars; i++) {
+        let sx, sy;
+        if (i < 55) {
+          // Konsentrasi bintang redup di sepanjang pita nebula
+          const t = rng();
+          const spread = (rng() + rng() - 1) * 0.12;
+          sx = (0.28 + t * 0.44 + spread) * width;
+          sy = (0.86 - t * 0.64 + spread * 0.7) * height;
+        } else {
+          sx = rng() * width;
+          sy = rng() * height;
+        }
+
+        const size = 0.35 + Math.pow(rng(), 2.3) * 1.45;
+        const alpha = 0.32 + rng() * 0.68;
+        const color = starColors[Math.floor(rng() * starColors.length)];
+
+        if (size > 1.25 && alpha > 0.72) {
+          const glow = bctx.createRadialGradient(sx, sy, 0, sx, sy, size * 4.2);
+          glow.addColorStop(0, `rgba(215, 232, 255, ${(alpha * 0.55).toFixed(2)})`);
+          glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          bctx.fillStyle = glow;
+          bctx.beginPath();
+          bctx.arc(sx, sy, size * 4.2, 0, Math.PI * 2);
+          bctx.fill();
+        }
+
+        bctx.save();
+        bctx.globalAlpha = alpha;
+        bctx.fillStyle = color;
+        bctx.beginPath();
+        bctx.arc(sx, sy, size, 0, Math.PI * 2);
+        bctx.fill();
+        bctx.restore();
+      }
+
+      spaceBackdropCache = { canvas: off, width, height, dpr };
+      return off;
+    }
 
     function renderScene() {
       // Menyesuaikan ukuran buffer canvas dengan resolusi display perangkat (HiDPI)
@@ -1412,8 +1595,10 @@
       ctx.save();
       ctx.scale(dpr, dpr);
 
-      // Bersihkan kanvas dengan warna latar belakang gelap
+      // Bersihkan kanvas lalu gambar latar luar angkasa dari offscreen cache
       ctx.clearRect(0, 0, displayWidth, displayHeight);
+      const backdrop = getSpaceBackdrop(displayWidth, displayHeight, dpr);
+      ctx.drawImage(backdrop, 0, 0, displayWidth, displayHeight);
 
       const centerX = displayWidth / 2;
       const centerY = displayHeight / 2;
@@ -1424,7 +1609,8 @@
 
       // 2. Pemrosesan per face
       const visibleFaces = [];
-      const camPos = { x: 0, y: 0, z: state.cameraDistance };
+      const camPos = state.cameraPos;
+      const camBasis = computeCameraBasis(camPos);
 
       for (let i = 0; i < state.faces.length; i++) {
         const face = state.faces[i];
@@ -1447,18 +1633,28 @@
         }
 
         // Proyeksikan setiap vertex face ke layar 2D canvas
-        const projectedPoints = face.indices.map(vIdx => {
-          return project3Dto2D(
-            transformedVerts[vIdx],
+        const projectedPoints = [];
+        let skipFace = false;
+        for (let p = 0; p < face.indices.length; p++) {
+          const proj = project3Dto2D(
+            transformedVerts[face.indices[p]],
             centerX,
             centerY,
             state.focalLength,
-            state.cameraDistance
+            camBasis
           );
-        });
+          if (!proj) {
+            skipFace = true;
+            break;
+          }
+          projectedPoints.push(proj);
+        }
+        if (skipFace) {
+          continue;
+        }
 
-        // Hitung kedalaman rata-rata face untuk Painter's Algorithm
-        const depth = state.cameraDistance - C_rot.z;
+        // Hitung jarak Euclidean kamera ke centroid face untuk Painter's Algorithm
+        const depth = vec3Length(V_view);
 
         // Hitung shading pencahayaan Lambert
         const lambertData = computeLambertShading(face, rotMatrix);
@@ -1512,8 +1708,8 @@
           ctx.lineWidth = 3.5;
           ctx.stroke();
         } else if (state.showWireframe) {
-          // Garis kisi-kisi wireframe hitam tegas khas neobrutalism
-          ctx.strokeStyle = '#000000';
+          // Garis kisi-kisi wireframe semi-transparan agar kontur sisi gelap tetap terlihat di latar luar angkasa
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
           ctx.lineWidth = 1.0;
           ctx.stroke();
         }
@@ -1725,8 +1921,10 @@
       renderScene();
     }
 
-    function toggleAutoRotate() {
-      state.autoRotate = !state.autoRotate;
+    const DEFAULT_CAMERA_POS = { x: 0.0, y: 0.0, z: 3.6 };
+
+    function setAutoRotate(enabled) {
+      state.autoRotate = enabled;
       const btn = document.getElementById('btnToggleAuto');
       if (btn) {
         btn.textContent = state.autoRotate ? '⏸ Jeda Putar' : '⏵ Putar Otomatis';
@@ -1735,11 +1933,81 @@
       if (autoElem) autoElem.textContent = state.autoRotate ? 'Aktif' : 'Jeda';
     }
 
-    function resetCamera() {
-      state.rotationMatrix = makeDeltaRotation(0.35, 0.55);
+    function toggleAutoRotate() {
+      setAutoRotate(!state.autoRotate);
+    }
+
+    function setCameraNote(message, level = 'normal') {
+      const note = document.getElementById('cameraStatusNote');
+      if (!note) return;
+      note.textContent = message;
+      note.classList.remove('warn', 'error');
+      if (level === 'warn' || level === 'error') {
+        note.classList.add(level);
+      }
+    }
+
+    /**
+     * Memindahkan kamera ke koordinat (x, y, z) menghadap origin (0, 0, 0).
+     * Menolak titik origin (0, 0, 0) agar tidak terjadi vektor pandang nol.
+     */
+    function applyCameraPosition(x, y, z, options = {}) {
+      if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) {
+        setCameraNote('Koordinat kamera harus berupa angka yang valid.', 'error');
+        return false;
+      }
+
+      const dist = vec3Length({ x, y, z });
+      if (dist < 0.001) {
+        setCameraNote('Koordinat (0, 0, 0) tidak valid karena tepat berada di pusat bola.', 'error');
+        return false;
+      }
+
+      state.cameraPos = { x, y, z };
+
+      const inputX = document.getElementById('inputCamX');
+      const inputY = document.getElementById('inputCamY');
+      const inputZ = document.getElementById('inputCamZ');
+      if (inputX) inputX.value = x;
+      if (inputY) inputY.value = y;
+      if (inputZ) inputZ.value = z;
+
+      const lblCam = document.getElementById('lblCameraPos');
+      if (lblCam) lblCam.textContent = `(${x.toFixed(1)}, ${y.toFixed(1)}, ${z.toFixed(1)})`;
+
+      const lblDist = document.getElementById('lblCamDist');
+      if (lblDist) lblDist.textContent = `r = ${dist.toFixed(2)}`;
+
+      if (dist <= 1.05) {
+        setCameraNote('Peringatan: Posisi kamera (r ≤ 1.05) berada di dalam atau sangat dekat permukaan bola.', 'warn');
+      } else {
+        setCameraNote(`Kamera aktif di (${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)}) menghadap pusat bola (0, 0, 0).`);
+      }
+
+      if (options.pauseAuto) {
+        setAutoRotate(false);
+      }
+
       renderScene();
       updateCalculationPanel();
       updateFirstFacesTable();
+      return true;
+    }
+
+    function applyCameraFromInput() {
+      const x = parseFloat(document.getElementById('inputCamX').value);
+      const y = parseFloat(document.getElementById('inputCamY').value);
+      const z = parseFloat(document.getElementById('inputCamZ').value);
+      applyCameraPosition(x, y, z, { pauseAuto: true });
+    }
+
+    function setCameraPreset(x, y, z) {
+      applyCameraPosition(x, y, z, { pauseAuto: true });
+    }
+
+    function resetCamera() {
+      state.rotationMatrix = makeDeltaRotation(0.35, 0.55);
+      applyCameraPosition(DEFAULT_CAMERA_POS.x, DEFAULT_CAMERA_POS.y, DEFAULT_CAMERA_POS.z);
     }
 
     function generateSphereFromInput() {
@@ -1761,29 +2029,6 @@
       document.getElementById('valKd').textContent = state.kd.toFixed(2);
       document.getElementById('valIlight').textContent = state.I_light.toFixed(2);
 
-      updateCalculationPanel();
-      updateFirstFacesTable();
-      renderScene();
-    }
-
-    // Tombol "Uji contoh dosen"
-    function runLecturerTest() {
-      // 1. Terapkan nilai acuan contoh dosen
-      state.kd = 0.8;
-      state.I_light = 1.0;
-      document.getElementById('sliderKd').value = 0.8;
-      document.getElementById('sliderIlight').value = 1.0;
-      document.getElementById('valKd').textContent = '0.80';
-      document.getElementById('valIlight').textContent = '1.00';
-
-      // 2. Tampilkan kotak pengujian dan rincian langkahnya
-      const testBox = document.getElementById('testResultBox');
-      testBox.classList.add('show');
-
-      // 3. Pastikan mode Lambertian aktif
-      setShadingMode('lambert');
-
-      // Perbarui tampilan scene
       updateCalculationPanel();
       updateFirstFacesTable();
       renderScene();
@@ -1934,6 +2179,16 @@
       // Buat bola default dengan N = 100
       buildSphereGeometry(state.requestedN);
       renderScene();
+
+      // Tekan Enter pada input koordinat kamera untuk langsung menerapkan posisi
+      ['inputCamX', 'inputCamY', 'inputCamZ'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') applyCameraFromInput();
+          });
+        }
+      });
 
       // Mulai loop animasi auto-rotasi
       requestAnimationFrame(animationLoop);
