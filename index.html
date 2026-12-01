@@ -176,29 +176,39 @@
       color: var(--main-foreground);
     }
 
-    /* MAIN CONTAINER LAYOUT */
+    /* MAIN CONTAINER LAYOUT (BENTO GRID 12-KOLOM) */
     main {
       flex: 1;
       display: grid;
-      grid-template-columns: 1fr 480px;
-      gap: 24px;
-      padding: 24px;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 20px;
+      padding: 20px 24px;
       max-width: 1600px;
       width: 100%;
       margin: 0 auto;
+      align-items: stretch;
     }
 
-    @media (max-width: 1100px) {
-      main {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    /* VIEWPORT SECTION (CANVAS) */
-    .viewport-panel {
+    /* BENTO AREAS */
+    .bento-viewport {
+      grid-column: span 8;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+    }
+
+    .bento-controls {
+      grid-column: span 4;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .bento-calc {
+      grid-column: span 7;
+    }
+
+    .bento-table {
+      grid-column: span 5;
     }
 
     .canvas-card {
@@ -210,6 +220,7 @@
       overflow: hidden;
       display: flex;
       flex-direction: column;
+      flex: 1;
     }
 
     .canvas-toolbar {
@@ -280,7 +291,8 @@
     .canvas-wrapper {
       position: relative;
       width: 100%;
-      height: 580px;
+      flex: 1;
+      min-height: 540px;
       background-color: #010206;
       display: flex;
       align-items: center;
@@ -337,13 +349,7 @@
       pointer-events: none;
     }
 
-    /* SIDEBAR / PANELS */
-    .sidebar-panel {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
+    /* PANEL CARDS */
     .panel-card {
       background-color: var(--secondary-background);
       border: 3px solid var(--border);
@@ -522,9 +528,11 @@
       box-shadow: 3px 3px 0px 0px var(--border);
       border-radius: var(--radius-base);
       padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 16px;
+      align-content: start;
+      flex: 1;
     }
 
     .calc-step {
@@ -534,6 +542,12 @@
       font-size: 0.78rem;
       padding-bottom: 8px;
       border-bottom: 1.5px dashed var(--border);
+    }
+
+    .calc-step.calc-step-wide {
+      grid-column: 1 / -1;
+      border-bottom: none;
+      padding-bottom: 0;
     }
 
     .calc-step:last-child {
@@ -589,7 +603,8 @@
 
     /* TABLE SECTION */
     .table-container {
-      max-height: 240px;
+      flex: 1;
+      max-height: 360px;
       overflow-y: auto;
       border: 2px solid var(--border);
       box-shadow: 3px 3px 0px 0px var(--border);
@@ -690,6 +705,45 @@
       background-color: #fecaca;
     }
 
+    /* RESPONSIVE BENTO BREAKPOINTS */
+    @media (max-width: 1180px) {
+      .bento-viewport {
+        grid-column: span 12;
+      }
+
+      .canvas-wrapper {
+        min-height: 480px;
+      }
+
+      .bento-controls {
+        grid-column: span 12;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px;
+      }
+
+      .bento-calc,
+      .bento-table {
+        grid-column: span 12;
+      }
+    }
+
+    @media (max-width: 720px) {
+      main {
+        padding: 14px;
+        gap: 14px;
+      }
+
+      .canvas-wrapper {
+        min-height: 380px;
+      }
+
+      .bento-controls,
+      .calc-box {
+        grid-template-columns: 1fr;
+      }
+    }
+
     /* FOOTER */
     footer {
       border-top: 3px solid var(--border);
@@ -744,10 +798,10 @@
     </div>
   </header>
 
-  <!-- MAIN VIEW -->
+  <!-- MAIN VIEW (BENTO GRID) -->
   <main>
-    <!-- LEFT: VIEWPORT & KANVAS -->
-    <section class="viewport-panel">
+    <!-- BENTO 1 (BARIS 1 KIRI): VIEWPORT & KANVAS -->
+    <section class="bento-viewport">
       <div class="canvas-card">
         <!-- TOOLBAR KANVAS -->
         <div class="canvas-toolbar">
@@ -786,8 +840,8 @@
       </div>
     </section>
 
-    <!-- RIGHT: CONTROLS & INSPECTION PANEL -->
-    <aside class="sidebar-panel">
+    <!-- BENTO 2 (BARIS 1 KANAN): KONTROL BOLA, CAHAYA & KAMERA -->
+    <section class="bento-controls">
       <!-- PANEL KONTROL BOLA & CAHAYA -->
       <div class="panel-card">
         <div class="card-title">
@@ -879,15 +933,17 @@
             <button class="btn-action" style="font-size: 0.72rem; padding: 4px 8px;" onclick="setCameraPreset(3.6, 0, 0)">Kanan (+X)</button>
             <button class="btn-action" style="font-size: 0.72rem; padding: 4px 8px;" onclick="setCameraPreset(-3.6, 0, 0)">Kiri (-X)</button>
             <button class="btn-action" style="font-size: 0.72rem; padding: 4px 8px;" onclick="setCameraPreset(0, 3.6, 0)">Atas (+Y)</button>
+            <button class="btn-action" style="font-size: 0.72rem; padding: 4px 8px;" onclick="setCameraPreset(0, -3.6, 0)">Bawah (-Y)</button>
           </div>
           <div class="camera-note" id="cameraStatusNote">
             Kamera aktif di (0.00, 0.00, 3.60) menghadap pusat bola (0, 0, 0).
           </div>
         </div>
       </div>
+    </section>
 
-      <!-- PANEL RINCIAN PERHITUNGAN PER FACE -->
-      <div class="panel-card">
+    <!-- BENTO 3 (BARIS 2 KIRI): RINCIAN PERHITUNGAN PER FACE -->
+    <section class="panel-card bento-calc">
         <div class="card-title">
           <span><svg class="title-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>Rincian Perhitungan Face Terpilih</span>
           <span style="font-size: 0.72rem; color: var(--accent);" id="selectedFaceBadge">Index #0</span>
@@ -932,7 +988,7 @@
           </div>
 
           <!-- Step 7: RGB Conversion -->
-          <div class="calc-step">
+          <div class="calc-step calc-step-wide">
             <div class="step-title">7. Konversi Kanal RGB (0 - 255)</div>
             <div class="step-math" id="calcRGB">RGB = round(I × 255) = <span class="highlight-val">144</span></div>
             <div class="color-preview-bar">
@@ -944,10 +1000,10 @@
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      <!-- TABEL 10 FACE PERTAMA -->
-      <div class="panel-card">
+      <!-- BENTO 4 (BARIS 2 KANAN): TABEL 10 FACE PERTAMA -->
+      <section class="panel-card bento-table">
         <div class="card-title">
           <span><svg class="title-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>Tabel 10 Face Pertama</span>
           <span style="font-size: 0.7rem; color: var(--text-dim);">Klik baris untuk pilih face</span>
@@ -968,8 +1024,7 @@
             </tbody>
           </table>
         </div>
-      </div>
-    </aside>
+      </section>
   </main>
 
   <!-- FOOTER -->
